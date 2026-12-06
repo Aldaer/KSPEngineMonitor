@@ -58,3 +58,9 @@ This package contains **source only**; the DLL is not precompiled because it mus
 4. The build copies the DLL to `GameData/EngineThrustMonitor/Plugins/` and, if `KSPDIR` exists, into your KSP install.
 5. Otherwise copy the `GameData/EngineThrustMonitor` folder into your KSP `GameData` directory manually
    (including `Textures/icon.png`).
+
+## Running the calculator tests
+
+```sh
+dotnet test tests/Calctests/Calctests.csproj
+```

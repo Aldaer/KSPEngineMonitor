@@ -1,3 +1,5 @@
 src/EngineThrustMonitor/obj/**
 src/EngineThrustMonitor/bin/**
+tests/**/obj/**
+tests/**/bin/**
 **/*.dll

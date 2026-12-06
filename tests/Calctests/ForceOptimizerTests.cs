@@ -178,24 +178,4 @@ public class ForceOptimizerTests
         double[] a = Solve(SavePositions, Enumerable.Range(1, 5));
         AssertCoefficients(new[] { 0.0, 1.0, 1.0, 0.0, 1.0, 1.0 }, a);
     }
-
-    // With the raw float32 positions, mirrored engines are not exactly opposite, so the exact
-    // optimum for a lone opposed pair is the zero vector. The solver returns all zeros for
-    // adjacent pairs (0,1), (1,2) and (2,3), and the expected result for (3,4), (4,5), (5,0).
-    // Skipped because it documents data noise rather than a requirement; remove Skip to see it.
-    [Theory(Skip = "Raw save positions are asymmetric at ~1e-7; exact zero-torque pairs do not exist.")]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void RawSavePositions_TwoAdjacentDeactivated(int first)
-    {
-        int second = (first + 1) % 6;
-        int[] opposing = { (first + 3) % 6, (second + 3) % 6 };
-        double[] a = Solve(SavePositions, Enumerable.Range(0, 6).Where(i => i != first && i != second));
-
-        var expected = new double[6];
-        for (int i = 0; i < 6; i++)
-            expected[i] = (i == first || i == second || opposing.Contains(i)) ? 0.0 : 1.0;
-        AssertCoefficients(expected, a);
-    }
 }
