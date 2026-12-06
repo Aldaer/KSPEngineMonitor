@@ -1,9 +1,0 @@
-/workspaces/EngineThrustMonitor/Source/bin/Release/net472/EngineThrustMonitor.dll
-/workspaces/EngineThrustMonitor/Source/bin/Release/net472/EngineThrustMonitor.pdb
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.csproj.AssemblyReference.cache
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.GeneratedMSBuildEditorConfig.editorconfig
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.AssemblyInfoInputs.cache
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.AssemblyInfo.cs
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.csproj.CoreCompileInputs.cache
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.dll
-/workspaces/EngineThrustMonitor/Source/obj/Release/net472/EngineThrustMonitor.pdb
