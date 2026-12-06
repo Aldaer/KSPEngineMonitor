@@ -34,6 +34,8 @@ namespace EngineThrustMonitor
         private const float RefreshInterval = 0.2f;
         private const float MinWindowWidth = 260f;
         private const float DefaultOpacity = 0.6f;
+        private const double DefaultTorqueToleranceFactor = 1e-4;
+        private const double DefaultReferenceLength = 1.0;
         private const string LockId = "EngineThrustMonitor_CameraLock";
 
         private Rect windowRect = new Rect(120f, 120f, 0f, 0f);
@@ -41,6 +43,8 @@ namespace EngineThrustMonitor
         private bool visible = true;
         private bool uiHidden;
         private float opacity = DefaultOpacity;
+        private double torqueToleranceFactor = DefaultTorqueToleranceFactor;
+        private double referenceLength = DefaultReferenceLength;
 
         private Texture2D bgTex;
         private Texture2D fallbackIcon;
@@ -145,6 +149,8 @@ namespace EngineThrustMonitor
             windowRect.y = ReadFloat(n, "y", 120f);
             opacity = Mathf.Clamp01(ReadFloat(n, "opacity", DefaultOpacity));
             visible = ReadBool(n, "visible", true);
+            torqueToleranceFactor = ReadDouble(n, "torqueToleranceFactor", DefaultTorqueToleranceFactor);
+            referenceLength = ReadDouble(n, "referenceLength", DefaultReferenceLength);
         }
 
         private void SaveSettings()
@@ -157,6 +163,8 @@ namespace EngineThrustMonitor
                 n.AddValue("x", windowRect.x.ToString("F0", CultureInfo.InvariantCulture));
                 n.AddValue("y", windowRect.y.ToString("F0", CultureInfo.InvariantCulture));
                 n.AddValue("visible", visible.ToString());
+                n.AddValue("torqueToleranceFactor", torqueToleranceFactor.ToString("G", CultureInfo.InvariantCulture));
+                n.AddValue("referenceLength", referenceLength.ToString("G", CultureInfo.InvariantCulture));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));
                 root.Save(settingsPath, "Engine Thrust Monitor settings. opacity: 0 (invisible) to 1 (opaque). Edit only while not in a flight scene.");
@@ -172,6 +180,13 @@ namespace EngineThrustMonitor
             if (n == null || !n.HasValue(key)) return def;
             float v;
             return float.TryParse(n.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : def;
+        }
+
+        private static double ReadDouble(ConfigNode n, string key, double def)
+        {
+            if (n == null || !n.HasValue(key)) return def;
+            double v;
+            return double.TryParse(n.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : def;
         }
 
         private static bool ReadBool(ConfigNode n, string key, bool def)
@@ -348,7 +363,8 @@ namespace EngineThrustMonitor
             }
 
             // 3) Maximum thrust at zero torque.
-            double[] a = ForceOptimizer.MaxForceZeroTorque(torques.ToArray(), forces.ToArray());
+            double[] a = ForceOptimizer.MaxForceZeroTorque(
+                torques.ToArray(), forces.ToArray(), torqueToleranceFactor, referenceLength);
 
             double[] full = new double[3], got = new double[3], resid = new double[3];
             for (int i = 0; i < used.Count; i++)

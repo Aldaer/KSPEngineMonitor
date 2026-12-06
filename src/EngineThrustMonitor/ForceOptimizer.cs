@@ -9,7 +9,7 @@ public static class ForceOptimizer
     /// Intended for nearly parallel forces (none opposing). P[i], F[i] are double[3].
     /// </summary>
     public static double[] MaxForceZeroTorque(double[][] P, double[][] F,
-        double torqueTolFactor = 1e-6, double refLength = 1.0)
+        double torqueTolFactor, double refLength)
     {
         int n = P.Length;
         if (n == 0) return new double[0];

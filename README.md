@@ -38,7 +38,12 @@ Notes:
         x = 120
         y = 120
         visible = True
+        torqueToleranceFactor = 0.0001
+        referenceLength = 1
     }
+
+`torqueToleranceFactor` controls the allowed residual torque as a fraction of total thrust times
+`referenceLength` (in meters). Defaults are `0.0001` and `1.0`.
 
 Edit it while you are not in a flight scene (the file is rewritten when you leave flight).
 
