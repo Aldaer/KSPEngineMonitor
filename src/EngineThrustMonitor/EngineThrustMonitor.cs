@@ -74,9 +74,7 @@ namespace EngineThrustMonitor
         private void Start()
         {
             settingsPath = GetSettingsPath();
-            bool existed = File.Exists(settingsPath);
             LoadSettings();
-            if (!existed) SaveSettings(); // create the file so the user can find and edit it
 
             GameEvents.onHideUI.Add(OnHideUI);
             GameEvents.onShowUI.Add(OnShowUI);
@@ -155,6 +153,8 @@ namespace EngineThrustMonitor
 
         private void SaveSettings()
         {
+            if (string.IsNullOrEmpty(settingsPath) || !File.Exists(settingsPath)) return;
+
             try
             {
                 ConfigNode root = new ConfigNode();

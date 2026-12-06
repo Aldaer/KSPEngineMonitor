@@ -30,7 +30,7 @@ Notes:
 - Only engine thrust is balanced; RCS, aerodynamics and reaction wheels are ignored.
 
 ## Settings
-`GameData/EngineThrustMonitor/PluginData/settings.cfg` (created on first run):
+`GameData/EngineThrustMonitor/PluginData/settings.cfg`:
 
     EngineThrustMonitor
     {
@@ -61,6 +61,8 @@ This package contains **source only**; the DLL is not precompiled because it mus
 2. `cd Source`
 3. `dotnet build -c Release -p:KSPDIR="C:\path\to\Kerbal Space Program"`
 4. The build copies the DLL to `GameData/EngineThrustMonitor/Plugins/` and, if `KSPDIR` exists, into your KSP install.
+   Release builds also copy `GameData/EngineThrustMonitor/PluginData/settings.cfg` and
+   `GameData/EngineThrustMonitor/Textures/` into the KSP install.
 5. Otherwise copy the `GameData/EngineThrustMonitor` folder into your KSP `GameData` directory manually
    (including `Textures/icon.png`).
 

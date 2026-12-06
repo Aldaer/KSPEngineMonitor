@@ -67,10 +67,19 @@
   <!-- Copy the built DLL into the mod's GameData folder, and optionally into the KSP install. -->
   <Target Name="CopyToGameData" AfterTargets="Build">
     <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll"
-          DestinationFolder="$(MSBuildProjectDirectory)\..\GameData\EngineThrustMonitor\Plugins" />
-    <Copy Condition="Exists('$(KSPDIR)\GameData')"
+          DestinationFolder="$(MSBuildProjectDirectory)/../../GameData/EngineThrustMonitor/Plugins" />
+    <Copy Condition="Exists('$(KSPDIR)/GameData')"
           SourceFiles="$(OutputPath)$(AssemblyName).dll"
-          DestinationFolder="$(KSPDIR)\GameData\EngineThrustMonitor\Plugins" />
+          DestinationFolder="$(KSPDIR)/GameData/EngineThrustMonitor/Plugins" />
+    <Copy Condition="'$(Configuration)' == 'Release' and Exists('$(KSPDIR)/GameData')"
+          SourceFiles="$(MSBuildProjectDirectory)/../../GameData/EngineThrustMonitor/PluginData/settings.cfg"
+          DestinationFolder="$(KSPDIR)/GameData/EngineThrustMonitor/PluginData" />
+    <ItemGroup>
+      <ReleaseTextureFiles Include="$(MSBuildProjectDirectory)/../../GameData/EngineThrustMonitor/Textures/**/*" />
+    </ItemGroup>
+    <Copy Condition="'$(Configuration)' == 'Release' and Exists('$(KSPDIR)/GameData')"
+          SourceFiles="@(ReleaseTextureFiles)"
+          DestinationFiles="@(ReleaseTextureFiles->'$(KSPDIR)/GameData/EngineThrustMonitor/Textures/%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
 </Project>
