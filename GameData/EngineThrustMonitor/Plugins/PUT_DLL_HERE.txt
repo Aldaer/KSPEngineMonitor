@@ -1,0 +1,1 @@
+Place the compiled EngineThrustMonitor.dll here (the build does this automatically).

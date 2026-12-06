@@ -1,0 +1,5 @@
+is_global = true
+build_property.RootNamespace = EngineThrustMonitor
+build_property.ProjectDir = /workspaces/EngineThrustMonitor/Source/
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 

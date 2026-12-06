@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "restore": {
+    "/workspaces/EngineThrustMonitor/Source/EngineThrustMonitor.csproj": {}
+  },
+  "projects": {
+    "/workspaces/EngineThrustMonitor/Source/EngineThrustMonitor.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/workspaces/EngineThrustMonitor/Source/EngineThrustMonitor.csproj",
+        "projectName": "EngineThrustMonitor",
+        "projectPath": "/workspaces/EngineThrustMonitor/Source/EngineThrustMonitor.csproj",
+        "packagesPath": "/home/vscode/.nuget/packages/",
+        "outputPath": "/workspaces/EngineThrustMonitor/Source/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/home/vscode/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net472"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net472": {
+            "targetAlias": "net472",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net472": {
+          "targetAlias": "net472",
+          "dependencies": {
+            "Microsoft.NETFramework.ReferenceAssemblies": {
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[1.0.3, )"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/8.0.428/RuntimeIdentifierGraph.json"
+        }
+      }
+    }
+  }
+}
