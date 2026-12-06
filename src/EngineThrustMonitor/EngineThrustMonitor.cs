@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
+using KSP.UI.Screens;
 
 namespace EngineThrustMonitor
 {
@@ -310,7 +311,7 @@ namespace EngineThrustMonitor
         /// <summary>
         /// 1) takes the vessel's center of mass, 2) builds each active (non-flamed-out) engine's thrust
         /// vector and application point relative to it, 3) finds limiter coefficients that give the most
-        /// thrust with zero net torque, 4) applies them as thrust limiters. Gimbals are treated as neutral.
+        /// thrust with almost-zero net torque, 4) applies them as thrust limiters. Gimbals are treated as neutral.
         /// </summary>
         private void RebalanceEngines()
         {
@@ -347,7 +348,7 @@ namespace EngineThrustMonitor
             }
 
             // 3) Maximum thrust at zero torque.
-            double[] a = ForceOptimizer.MaxForceGivenTorques(torques.ToArray(), forces.ToArray());
+            double[] a = ForceOptimizer.MaxForceZeroTorque(torques.ToArray(), forces.ToArray());
 
             double[] full = new double[3], got = new double[3], resid = new double[3];
             for (int i = 0; i < used.Count; i++)
