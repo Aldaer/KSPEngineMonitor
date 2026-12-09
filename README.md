@@ -38,12 +38,17 @@ Notes:
         x = 120
         y = 120
         visible = True
-        torqueToleranceFactor = 0.0001
+        rebalanceInterval = 3
+        autoRebalance = False
+        torqueToleranceFactor = 0.001
         referenceLength = 1
     }
 
 `torqueToleranceFactor` controls the allowed residual torque as a fraction of total thrust times
-`referenceLength` (in meters). Defaults are `0.0001` and `1.0`.
+`referenceLength` (in meters). Defaults are `0.001` and `1.0`.
+`rebalanceInterval` is the delay in seconds between automatic rebalances and defaults to `3.0`.
+Enable **Auto Rebalance** in the window to rebalance periodically. **Reset to 100%** disables
+automatic rebalancing and resets every thrust limiter.
 
 Edit it while you are not in a flight scene (the file is rewritten when you leave flight).
 

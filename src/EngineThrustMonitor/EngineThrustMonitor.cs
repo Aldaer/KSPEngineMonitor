@@ -34,7 +34,8 @@ namespace EngineThrustMonitor
         private const float RefreshInterval = 0.2f;
         private const float MinWindowWidth = 260f;
         private const float DefaultOpacity = 0.6f;
-        private const double DefaultTorqueToleranceFactor = 1e-4;
+        private const float DefaultRebalanceInterval = 3f;
+        private const double DefaultTorqueToleranceFactor = 1e-3;
         private const double DefaultReferenceLength = 1.0;
         private const string LockId = "EngineThrustMonitor_CameraLock";
 
@@ -43,6 +44,8 @@ namespace EngineThrustMonitor
         private bool visible = true;
         private bool uiHidden;
         private float opacity = DefaultOpacity;
+        private float rebalanceInterval = DefaultRebalanceInterval;
+        private bool autoRebalance;
         private double torqueToleranceFactor = DefaultTorqueToleranceFactor;
         private double referenceLength = DefaultReferenceLength;
 
@@ -63,6 +66,7 @@ namespace EngineThrustMonitor
         private bool resetPending;
         private string statusText;
         private float statusUntil;
+        private float nextAutoRebalance;
         private static bool warnedNoInitRots;
         // ModuleGimbal.initRots holds each gimbal transform's neutral local rotation.
         // Looked up by reflection so a visibility difference can't break the build.
@@ -147,8 +151,11 @@ namespace EngineThrustMonitor
             windowRect.y = ReadFloat(n, "y", 120f);
             opacity = Mathf.Clamp01(ReadFloat(n, "opacity", DefaultOpacity));
             visible = ReadBool(n, "visible", true);
+            rebalanceInterval = Mathf.Max(0.1f, ReadFloat(n, "rebalanceInterval", DefaultRebalanceInterval));
+            autoRebalance = ReadBool(n, "autoRebalance", false);
             torqueToleranceFactor = ReadDouble(n, "torqueToleranceFactor", DefaultTorqueToleranceFactor);
             referenceLength = ReadDouble(n, "referenceLength", DefaultReferenceLength);
+            nextAutoRebalance = autoRebalance ? Time.unscaledTime + rebalanceInterval : 0f;
         }
 
         private void SaveSettings()
@@ -163,6 +170,8 @@ namespace EngineThrustMonitor
                 n.AddValue("x", windowRect.x.ToString("F0", CultureInfo.InvariantCulture));
                 n.AddValue("y", windowRect.y.ToString("F0", CultureInfo.InvariantCulture));
                 n.AddValue("visible", visible.ToString());
+                n.AddValue("rebalanceInterval", rebalanceInterval.ToString("0.###", CultureInfo.InvariantCulture));
+                n.AddValue("autoRebalance", autoRebalance.ToString());
                 n.AddValue("torqueToleranceFactor", torqueToleranceFactor.ToString("G", CultureInfo.InvariantCulture));
                 n.AddValue("referenceLength", referenceLength.ToString("G", CultureInfo.InvariantCulture));
 
@@ -255,11 +264,17 @@ namespace EngineThrustMonitor
             {
                 rebalancePending = false;
                 RebalanceEngines();
+                if (autoRebalance) nextAutoRebalance = Time.unscaledTime + rebalanceInterval;
             }
             if (resetPending)
             {
                 resetPending = false;
                 ResetLimiters();
+            }
+            if (autoRebalance && Time.unscaledTime >= nextAutoRebalance)
+            {
+                RebalanceEngines();
+                nextAutoRebalance = Time.unscaledTime + rebalanceInterval;
             }
 
             if (!visible || Time.unscaledTime < nextRefresh) return;
@@ -308,6 +323,9 @@ namespace EngineThrustMonitor
         /// <summary>Sets the thrust limiter of every engine on the active vessel back to 100%.</summary>
         private void ResetLimiters()
         {
+            autoRebalance = false;
+            nextAutoRebalance = 0f;
+
             Vessel v = FlightGlobals.ActiveVessel;
             if (v == null || !v.loaded) return;
 
@@ -580,6 +598,12 @@ namespace EngineThrustMonitor
             if (GUILayout.Button("Reset to 100%"))
                 resetPending = true;
             GUILayout.EndHorizontal();
+            bool previousAutoRebalance = autoRebalance;
+            autoRebalance = GUILayout.Toggle(autoRebalance, "Auto Rebalance");
+            if (autoRebalance && !previousAutoRebalance)
+                nextAutoRebalance = Time.unscaledTime + rebalanceInterval;
+            else if (!autoRebalance && previousAutoRebalance)
+                nextAutoRebalance = 0f;
             if (statusText != null)
                 GUILayout.Label(statusText, nameStyle);
 

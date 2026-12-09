@@ -2,7 +2,7 @@ using System;
 
 public static class ForceOptimizer
 {
-    private const double DefaultTorqueToleranceFactor = 1e-4;
+    private const double DefaultTorqueToleranceFactor = 1e-3;
     private const double DefaultReferenceLength = 1.0;
 
     /// <summary>
@@ -196,7 +196,7 @@ public static class ForceOptimizer
         for (int j = 0; j < n; j++)
         {
             double v = x[j];
-            if (v < 1e-3) v = 0; else if (v > 1 - 1e-3) v = 1;
+            if (v < 1e-2) v = 0; else if (v > 1 - 1e-2) v = 1;
             a[j] = Math.Min(1.0, Math.Max(0.0, v));
         }
         return a;

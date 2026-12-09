@@ -74,7 +74,9 @@ The `EngineThrustMonitor` node contains:
 | `x` | Initial window horizontal position. | `120` |
 | `y` | Initial window vertical position. | `120` |
 | `visible` | Whether the window starts visible. | `True` |
-| `torqueToleranceFactor` | Allowed residual torque fraction based on total thrust and reference length. | `0.0001` |
+| `rebalanceInterval` | Seconds between automatic rebalances, with a minimum accepted value of `0.1`. | `3.0` |
+| `autoRebalance` | Whether automatic rebalancing starts enabled. | `False` |
+| `torqueToleranceFactor` | Allowed residual torque fraction based on total thrust and reference length. | `0.001` |
 | `referenceLength` | Reference length, in meters, used in the tolerance calculation. | `1` |
 
 The settings file is read at plugin start and saved when the flight plugin is destroyed. Position and visibility changes should therefore persist for the next flight-session lifecycle.
@@ -116,7 +118,7 @@ dotnet test tests/Calctests/Calctests.csproj
 
 `MaxForceZeroTorque(P, F)` provides a compatibility overload that uses the plugin defaults:
 
-- `torqueTolFactor = 0.0001`
+- `torqueTolFactor = 0.001`
 - `referenceLength = 1.0`
 
 Callers that require custom tolerance settings can use `MaxForceZeroTorque(P, F, torqueTolFactor, referenceLength)`.
