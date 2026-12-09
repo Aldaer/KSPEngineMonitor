@@ -19,28 +19,16 @@ namespace EngineThrustMonitor
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class EngineThrustWindow : MonoBehaviour
     {
-        private struct EngineRow
-        {
-            public string Name;
-            public float Thrust;    // kN, current
-            public float MaxThrust; // kN, rated max of the active engine mode
-            public bool Flameout;
-        }
-
         private const string ModFolderName = "EngineThrustMonitor";
         private const string IconUrl = "EngineThrustMonitor/Textures/icon"; // relative to GameData, no extension
         private const string SettingsNodeName = "EngineThrustMonitor";
-        private const int WindowId = 0x45544D31;
         private const float RefreshInterval = 0.2f;
-        private const float MinWindowWidth = 260f;
         private const float DefaultOpacity = 0.6f;
         private const float DefaultRebalanceInterval = 3f;
         private const double DefaultTorqueToleranceFactor = 1e-3;
         private const double DefaultReferenceLength = 1.0;
         private const string LockId = "EngineThrustMonitor_CameraLock";
 
-        private Rect windowRect = new Rect(120f, 120f, 0f, 0f);
-        private float lastWidth = MinWindowWidth; // width from the previous layout pass (for the close button)
         private bool visible = true;
         private bool uiHidden;
         private float opacity = DefaultOpacity;
@@ -49,9 +37,7 @@ namespace EngineThrustMonitor
         private double torqueToleranceFactor = DefaultTorqueToleranceFactor;
         private double referenceLength = DefaultReferenceLength;
 
-        private Texture2D bgTex;
         private Texture2D fallbackIcon;
-        private GUIStyle windowStyle, nameStyle, numStyle, headerStyle;
 
         private readonly List<EngineRow> rows = new List<EngineRow>();
         private float nextRefresh;
@@ -60,6 +46,8 @@ namespace EngineThrustMonitor
 
         private string settingsPath;
         private ApplicationLauncherButton toolbarButton;
+        private EngineThrustMonitorWindow monitorWindow;
+        private PropertyEditorWindow propertyEditorWindow;
 
         // Rebalance support
         private bool rebalancePending;
@@ -78,6 +66,9 @@ namespace EngineThrustMonitor
         private void Start()
         {
             settingsPath = GetSettingsPath();
+            monitorWindow = new EngineThrustMonitorWindow(
+                () => SetVisible(false), RequestRebalance, RequestReset, SetAutoRebalance);
+            propertyEditorWindow = new PropertyEditorWindow(ApplyProperties, SetOpacity);
             LoadSettings();
 
             GameEvents.onHideUI.Add(OnHideUI);
@@ -102,7 +93,7 @@ namespace EngineThrustMonitor
             SetCameraLock(false);
             SaveSettings();
 
-            if (bgTex != null) Destroy(bgTex);
+            if (monitorWindow != null) monitorWindow.Destroy();
             if (fallbackIcon != null) Destroy(fallbackIcon);
         }
 
@@ -147,9 +138,11 @@ namespace EngineThrustMonitor
                 Debug.LogWarning("[EngineThrustMonitor] Could not read settings: " + e.Message);
             }
 
-            windowRect.x = ReadFloat(n, "x", 120f);
-            windowRect.y = ReadFloat(n, "y", 120f);
+            monitorWindow.SetPosition(
+                ReadFloat(n, "x", 120f),
+                ReadFloat(n, "y", 120f));
             opacity = Mathf.Clamp01(ReadFloat(n, "opacity", DefaultOpacity));
+            monitorWindow.SetOpacity(opacity);
             visible = ReadBool(n, "visible", true);
             rebalanceInterval = Mathf.Max(0.1f, ReadFloat(n, "rebalanceInterval", DefaultRebalanceInterval));
             autoRebalance = ReadBool(n, "autoRebalance", false);
@@ -167,8 +160,8 @@ namespace EngineThrustMonitor
                 ConfigNode root = new ConfigNode();
                 ConfigNode n = root.AddNode(SettingsNodeName);
                 n.AddValue("opacity", opacity.ToString("0.###", CultureInfo.InvariantCulture));
-                n.AddValue("x", windowRect.x.ToString("F0", CultureInfo.InvariantCulture));
-                n.AddValue("y", windowRect.y.ToString("F0", CultureInfo.InvariantCulture));
+                n.AddValue("x", monitorWindow.X.ToString("F0", CultureInfo.InvariantCulture));
+                n.AddValue("y", monitorWindow.Y.ToString("F0", CultureInfo.InvariantCulture));
                 n.AddValue("visible", visible.ToString());
                 n.AddValue("rebalanceInterval", rebalanceInterval.ToString("0.###", CultureInfo.InvariantCulture));
                 n.AddValue("autoRebalance", autoRebalance.ToString());
@@ -176,7 +169,7 @@ namespace EngineThrustMonitor
                 n.AddValue("referenceLength", referenceLength.ToString("G", CultureInfo.InvariantCulture));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));
-                root.Save(settingsPath, "Engine Thrust Monitor settings. opacity: 0 (invisible) to 1 (opaque). Edit only while not in a flight scene.");
+                root.Save(settingsPath, "Engine Thrust Monitor settings. Right-click the flight toolbar icon to edit properties in flight.");
             }
             catch (Exception e)
             {
@@ -219,6 +212,7 @@ namespace EngineThrustMonitor
                 null, null, null, null,
                 ApplicationLauncher.AppScenes.FLIGHT,
                 GetIcon());
+            toolbarButton.onRightClick = OnToolbarRightClick;
 
             // Reflect the current state without firing the callbacks.
             if (visible) toolbarButton.SetTrue(false); else toolbarButton.SetFalse(false);
@@ -226,6 +220,10 @@ namespace EngineThrustMonitor
 
         private void OnToolbarTrue() { visible = true; }
         private void OnToolbarFalse() { visible = false; }
+        private void OnToolbarRightClick()
+        {
+            propertyEditorWindow.Open(opacity, rebalanceInterval, torqueToleranceFactor);
+        }
 
         private Texture GetIcon()
         {
@@ -248,6 +246,35 @@ namespace EngineThrustMonitor
             visible = value;
             if (toolbarButton == null) return;
             if (value) toolbarButton.SetTrue(false); else toolbarButton.SetFalse(false);
+        }
+
+        private void RequestRebalance() { rebalancePending = true; }
+        private void RequestReset() { resetPending = true; }
+
+        private void SetAutoRebalance(bool value)
+        {
+            bool previous = autoRebalance;
+            autoRebalance = value;
+            if (autoRebalance && !previous)
+                nextAutoRebalance = Time.unscaledTime + rebalanceInterval;
+            else if (!autoRebalance && previous)
+                nextAutoRebalance = 0f;
+        }
+
+        private void SetOpacity(float value)
+        {
+            opacity = Mathf.Clamp01(value);
+            monitorWindow.SetOpacity(opacity);
+        }
+
+        private void ApplyProperties(float newOpacity, float interval, double tolerance)
+        {
+            opacity = Mathf.Clamp01(newOpacity);
+            rebalanceInterval = interval;
+            torqueToleranceFactor = tolerance;
+            monitorWindow.SetOpacity(opacity);
+            nextAutoRebalance = autoRebalance ? Time.unscaledTime + rebalanceInterval : 0f;
+            SaveSettings();
         }
 
         // ------------------------------------------------------------------ data
@@ -515,117 +542,31 @@ namespace EngineThrustMonitor
 
         // ------------------------------------------------------------------ GUI
 
-        private void EnsureStyles()
-        {
-            if (windowStyle != null) return;
-
-            bgTex = new Texture2D(1, 1, TextureFormat.ARGB32, false);
-            bgTex.hideFlags = HideFlags.HideAndDontSave;
-            bgTex.SetPixel(0, 0, new Color(0.08f, 0.09f, 0.11f, opacity));
-            bgTex.Apply();
-
-            windowStyle = new GUIStyle(HighLogic.Skin.window);
-            windowStyle.normal.background = bgTex;
-            windowStyle.onNormal.background = bgTex;
-            windowStyle.hover.background = bgTex;
-            windowStyle.onHover.background = bgTex;
-            windowStyle.focused.background = bgTex;
-            windowStyle.onFocused.background = bgTex;
-            windowStyle.active.background = bgTex;
-            windowStyle.onActive.background = bgTex;
-
-            nameStyle = new GUIStyle(HighLogic.Skin.label) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
-            numStyle = new GUIStyle(HighLogic.Skin.label) { wordWrap = false, alignment = TextAnchor.MiddleRight };
-            headerStyle = new GUIStyle(nameStyle) { fontStyle = FontStyle.Bold };
-        }
-
         private void OnGUI()
         {
-            if (!visible || uiHidden || FlightGlobals.ActiveVessel == null)
+            if (uiHidden)
             {
                 SetCameraLock(false);
                 return;
             }
 
             GUI.skin = HighLogic.Skin;
-            EnsureStyles();
+            monitorWindow.EnsureStyles();
 
-            // Zero size every frame so IMGUI re-fits the window to its content
-            // (otherwise it grows with the content but never shrinks).
-            windowRect.width = 0f;
-            windowRect.height = 0f;
-            windowRect = GUILayout.Window(WindowId, windowRect, DrawWindow, "Active Engines",
-                windowStyle, GUILayout.MinWidth(MinWindowWidth));
-            lastWidth = windowRect.width;
+            bool propertyEditorPointer = false;
+            if (propertyEditorWindow.Visible)
+                propertyEditorPointer = propertyEditorWindow.Draw(
+                    monitorWindow.WindowStyle, monitorWindow.NameStyle, monitorWindow.NumberStyle);
 
-            // Keep the window on screen.
-            windowRect.x = Mathf.Clamp(windowRect.x, 0f, Mathf.Max(0f, Screen.width - windowRect.width));
-            windowRect.y = Mathf.Clamp(windowRect.y, 0f, Mathf.Max(0f, Screen.height - windowRect.height));
-
-            // Stop the camera from zooming/rotating while the pointer is over the window.
-            SetCameraLock(windowRect.Contains(Event.current.mousePosition));
-        }
-
-        private void DrawWindow(int id)
-        {
-            if (GUI.Button(new Rect(lastWidth - 24f, 4f, 20f, 18f), "x"))
-                SetVisible(false);
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Engine", headerStyle, GUILayout.ExpandWidth(true));
-            GUILayout.Label("Thrust", headerStyle, GUILayout.Width(90f));
-            GUILayout.Label("% Max", headerStyle, GUILayout.Width(60f));
-            GUILayout.EndHorizontal();
-
-            if (rows.Count == 0)
+            if (!visible || FlightGlobals.ActiveVessel == null)
             {
-                GUILayout.Label("No active engines", nameStyle);
-            }
-            else
-            {
-                for (int i = 0; i < rows.Count; i++)
-                    DrawRow(rows[i].Name + (rows[i].Flameout ? " (flameout)" : ""),
-                            rows[i].Thrust, rows[i].MaxThrust, rows[i].Flameout, false);
-
-                if (rows.Count > 1)
-                    DrawRow("Total", totalThrust, totalMax, false, true);
+                SetCameraLock(propertyEditorPointer);
+                return;
             }
 
-            GUILayout.Space(4f);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Rebalance Engines"))
-                rebalancePending = true;
-            if (GUILayout.Button("Reset to 100%"))
-                resetPending = true;
-            GUILayout.EndHorizontal();
-            bool previousAutoRebalance = autoRebalance;
-            autoRebalance = GUILayout.Toggle(autoRebalance, "Auto Rebalance");
-            if (autoRebalance && !previousAutoRebalance)
-                nextAutoRebalance = Time.unscaledTime + rebalanceInterval;
-            else if (!autoRebalance && previousAutoRebalance)
-                nextAutoRebalance = 0f;
-            if (statusText != null)
-                GUILayout.Label(statusText, nameStyle);
-
-            // Drag by the title bar only.
-            GUI.DragWindow(new Rect(0f, 0f, 10000f, 22f));
-        }
-
-        private void DrawRow(string name, float thrust, float max, bool warn, bool bold)
-        {
-            Color prev = GUI.contentColor;
-            if (warn) GUI.contentColor = new Color(1f, 0.6f, 0.2f);
-
-            GUIStyle n = bold ? headerStyle : nameStyle;
-            float pct = max > 0f ? thrust / max * 100f : 0f;
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(name, n, GUILayout.ExpandWidth(true));
-            GUILayout.Label(thrust.ToString("F1") + " kN", numStyle, GUILayout.Width(90f));
-            GUILayout.Label(pct.ToString("F1") + "%", numStyle, GUILayout.Width(60f));
-            GUILayout.EndHorizontal();
-
-            GUI.contentColor = prev;
+            bool monitorPointer = monitorWindow.Draw(
+                rows, totalThrust, totalMax, autoRebalance, statusText);
+            SetCameraLock(monitorPointer || propertyEditorPointer);
         }
 
         private void SetCameraLock(bool on)
