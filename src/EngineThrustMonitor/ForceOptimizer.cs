@@ -2,10 +2,20 @@ using System;
 
 public static class ForceOptimizer
 {
+    private const double DefaultTorqueToleranceFactor = 1e-4;
+    private const double DefaultReferenceLength = 1.0;
+
+    /// <summary>
+    /// Returns coefficients using the plugin's default torque tolerance and reference length.
+    /// </summary>
+    public static double[] MaxForceZeroTorque(double[][] P, double[][] F)
+    {
+        return MaxForceZeroTorque(P, F, DefaultTorqueToleranceFactor, DefaultReferenceLength);
+    }
+
     /// <summary>
     /// Returns coefficients a[i] in [0,1] maximizing |sum a[i]*F[i]| subject to a small allowed
     /// residual torque about the origin: |sum a[i]*(P[i] x F[i])| <= torqueTolFactor * refLength * sum|F[i]|
-    /// (defaults: 1e-6 * 1 m * total thrust of all engines at full power).
     /// Intended for nearly parallel forces (none opposing). P[i], F[i] are double[3].
     /// </summary>
     public static double[] MaxForceZeroTorque(double[][] P, double[][] F,
@@ -41,7 +51,7 @@ public static class ForceOptimizer
         for (int i = 0; i < n; i++)
             for (int r = 0; r < 3; r++) u[r] += F[i][r];
         double un = Norm(u);
-        if (un < 1e-300) { u[0] = 0; u[1] = 0; u[2] = 1; } else for (int r = 0; r < 3; r++) u[r] /= un;
+        if (un < 1e-60) { u[0] = 0; u[1] = 0; u[2] = 1; } else for (int r = 0; r < 3; r++) u[r] /= un;
 
         double[] bestA = new double[n];
         double bestVal = 0;
@@ -59,7 +69,7 @@ public static class ForceOptimizer
                 for (int r = 0; r < 3; r++) v[r] += a[i] * F[i][r];
             double nv = Norm(v);
 
-            if (nv <= bestVal * (1 + 1e-9) + 1e-300) break;   // no further improvement
+            if (nv <= bestVal * (1 + 1e-9) + 1e-60) break;   // no further improvement
             bestVal = nv;
             bestA = a;
             for (int r = 0; r < 3; r++) u[r] = v[r] / nv;      // re-linearize around new direction
@@ -186,7 +196,7 @@ public static class ForceOptimizer
         for (int j = 0; j < n; j++)
         {
             double v = x[j];
-            if (v < 1e-12) v = 0; else if (v > 1 - 1e-12) v = 1;
+            if (v < 1e-3) v = 0; else if (v > 1 - 1e-3) v = 1;
             a[j] = Math.Min(1.0, Math.Max(0.0, v));
         }
         return a;
